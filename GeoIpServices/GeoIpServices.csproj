@@ -40,7 +40,7 @@
      <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
      <PackageReference Include="MongoDB.Bson" Version="3.14.1" />
      <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
-     <PackageReference Include="MongoDbService" Version="10.3.4" />
+     <PackageReference Include="MongoDbService" Version="10.3.5" />
   </ItemGroup>
 
   <ItemGroup>
