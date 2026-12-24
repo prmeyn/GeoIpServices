@@ -334,7 +334,7 @@ We welcome contributions! If you find a bug or have an idea for improvement:
 
 Run the test suite with `dotnet test`.
 
-The suite includes integration tests that need a MongoDB server. They skip themselves when none is
+The suite includes integration tests that need a MongoDB server. In CI (`CI=true`) they fail without one; elsewhere they skip themselves when none is
 reachable, so `dotnet test` works without one — but to run them, point `MONGODB_CONNECTION_STRING` at a
 server (defaulting to `mongodb://localhost:27017`). Each test creates its own uniquely named database and
 drops it afterwards, so nothing else on the server is touched.
