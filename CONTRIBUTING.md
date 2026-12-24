@@ -18,7 +18,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 Some integration tests use a MongoDB server at `mongodb://localhost:27017` (override with
-`MONGODB_CONNECTION_STRING`). They are skipped automatically when no server is reachable; to run them,
+`MONGODB_CONNECTION_STRING`). They are skipped automatically when no server is reachable, except in CI, where they fail; to run them,
 start one with `docker run -d --name mongo -p 27017:27017 mongo:8`.
 
 ## Building and testing

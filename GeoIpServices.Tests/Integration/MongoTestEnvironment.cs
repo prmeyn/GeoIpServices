@@ -10,6 +10,9 @@ internal static class MongoTestEnvironment
 
 	private static readonly Lazy<bool> Availability = new(Probe, LazyThreadSafetyMode.ExecutionAndPublication);
 
+	/// <summary>GitHub Actions, like most CI systems, sets CI=true.</summary>
+	internal static bool IsRequired => string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
+
 	internal static bool IsAvailable => Availability.Value;
 
 	private static bool Probe()
@@ -35,13 +38,14 @@ internal static class MongoTestEnvironment
 
 /// <summary>
 /// A <see cref="FactAttribute"/> that skips instead of failing when no MongoDB server is reachable, so the
-/// suite still runs on a machine without one.
+/// suite still runs on a machine without one. Not in CI, where a skipped test would read as a passed one:
+/// there the test runs and fails.
 /// </summary>
 public sealed class MongoFactAttribute : FactAttribute
 {
 	public MongoFactAttribute()
 	{
-		if (!MongoTestEnvironment.IsAvailable)
+		if (!MongoTestEnvironment.IsRequired && !MongoTestEnvironment.IsAvailable)
 		{
 			Skip = $"MongoDB is not reachable at {MongoTestEnvironment.ConnectionString}.";
 		}

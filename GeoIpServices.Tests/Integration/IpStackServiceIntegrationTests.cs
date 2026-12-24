@@ -106,6 +106,29 @@ public sealed class IpStackServiceIntegrationTests
 		Assert.All(results, result => Assert.Equal("Copenhagen", result?.City));
 	}
 
+	/// <summary>
+	/// The answer has been paid for by then. Dropping it because it could not be cached had the caller try
+	/// again, and pay again.
+	/// </summary>
+	[MongoFact]
+	public async Task AnAnswerThatCannotBeCached_IsStillReturned()
+	{
+		await using MongoTestScope scope = await MongoTestScope.CreateAsync();
+		await scope.Database.CreateCollectionAsync("IpStackInfo", new MongoDB.Driver.CreateCollectionOptions<MongoDB.Bson.BsonDocument>
+		{
+			// Nothing satisfies this, so MongoDB refuses every write.
+			Validator = new MongoDB.Bson.BsonDocument("NeverPresent", new MongoDB.Bson.BsonDocument("$exists", true))
+		});
+		GatedHandler handler = new(SuccessPayload());
+		handler.Release();
+		IpStackService service = scope.CreateIpStackService(new StubHttpClientFactory(handler));
+
+		GeoIpInfo? result = await service.GetGeoIpInfoAsync(IPAddress.Parse(Ip), CancellationToken.None);
+
+		Assert.Equal("Copenhagen", result?.City);
+		Assert.Equal(1, handler.CallCount);
+	}
+
 	[MongoFact]
 	public async Task DifferentAddresses_AreNotCoalescedTogether()
 	{

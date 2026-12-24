@@ -109,7 +109,7 @@ namespace GeoIpServices.Services.IpStack
 				responseValue.Id = ip;
 
 				responseValue.ResponseTimeStampUTC = DateTime.UtcNow;
-				await _ipStackDbService.InsertOrOverwriteAsync(responseValue, CancellationToken.None).ConfigureAwait(false);
+				await CacheAsync(responseValue, ip, loggedIp).ConfigureAwait(false);
 
 				return responseValue.ToGeoIpInfo();
 			}
@@ -130,7 +130,7 @@ namespace GeoIpServices.Services.IpStack
 			}
 			catch (MongoException ex)
 			{
-				_logger.LogError(ex.ForLog(ip), "Database error while caching geo info for IP: {IpAddress}", loggedIp);
+				_logger.LogError(ex.ForLog(ip), "Database error while reading cached geo info for IP: {IpAddress}", loggedIp);
 				return null;
 			}
 			catch (TimeoutException ex)
@@ -140,6 +140,22 @@ namespace GeoIpServices.Services.IpStack
 				// would escape as an unhandled exception rather than degrading to a cache miss.
 				_logger.LogError(ex.ForLog(ip), "Database operation timed out while looking up IP: {IpAddress}", loggedIp);
 				return null;
+			}
+		}
+
+		/// <summary>
+		/// Contains its own failures. The answer has been paid for, so not being able to keep it is no reason
+		/// to withhold it - and a caller told "no answer" tries again, and pays again.
+		/// </summary>
+		private async Task CacheAsync(IpStackInfo responseValue, string ip, string loggedIp)
+		{
+			try
+			{
+				await _ipStackDbService.InsertOrOverwriteAsync(responseValue, CancellationToken.None).ConfigureAwait(false);
+			}
+			catch (Exception ex) when (ex is MongoException or TimeoutException)
+			{
+				_logger.LogError(ex.ForLog(ip), "Unable to cache geo info for IP: {IpAddress}; the next lookup will call IpStack again", loggedIp);
 			}
 		}
 
