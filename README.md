@@ -261,14 +261,14 @@ The older `GetGeoIpInfoFromIpv4` is obsolete but unchanged: it still returns `nu
 ### Privacy
 
 IP addresses are personal data under the GDPR. This library stores each looked-up address as the document id
-of its cache entry — for IPv6 only the /64 network, never the full address — and includes addresses in warning
-and error log messages. Set `CacheDurationInHours` in
-line with your retention policy, and account for both the cache collection and your log sink in your record
-of processing activities.
+of its cache entry — for IPv6 only the /64 network, never the full address. Set `CacheDurationInHours` in
+line with your retention policy, and account for the cache collection in your record of processing activities.
 
-Your IpStack access key travels in the query string, as the IpStack API requires. On .NET 9 and later,
-`IHttpClientFactory` redacts query strings in its logs by default, so the key is not written to your logs
-unless you have set `System.Net.Http.DisableUriRedaction` (or `DOTNET_SYSTEM_NET_HTTP_DISABLEURIREDACTION`).
+Log messages name only the network an address is in: `203.0.113.x` for IPv4, the /48 for IPv6. The HTTP
+client's own request logging is switched off, because it writes each request's path, which is the address;
+failures are logged by this library instead.
+
+Your IpStack access key travels in the query string, as the IpStack API requires. It is not logged either.
 Note that other channels — ASP.NET Core HTTP logging, tracing exporters, or an egress proxy — may still
 capture full URLs.
 
