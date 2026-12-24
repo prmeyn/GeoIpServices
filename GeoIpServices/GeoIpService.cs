@@ -78,7 +78,7 @@ namespace GeoIpServices
 
 			_logger.LogWarning(
 				"Unable to fetch geo info for IP {IpAddress} after {MaxRoundRobinAttempts} attempt(s) across {ProviderCount} provider(s).",
-				ipAddress,
+				ipAddress.ForLog(),
 				_geoIpControls.MaxRoundRobinAttempts,
 				_geoIpControls.Priority.Count);
 
@@ -105,7 +105,7 @@ namespace GeoIpServices
 				return address.MapToIPv4();
 			}
 
-			_logger.LogWarning("Ignoring {IpAddress}: only IPv4 and IPv4-mapped IPv6 addresses are supported.", address);
+			_logger.LogWarning("Ignoring {IpAddress}: only IPv4 and IPv4-mapped IPv6 addresses are supported.", address.ForLog());
 			return null;
 		}
 
@@ -139,7 +139,7 @@ namespace GeoIpServices
 				|| address.IsIPv6UniqueLocal
 				|| address.IsIPv6Multicast)
 			{
-				_logger.LogWarning("Ignoring {IpAddress}: not a globally routable address.", address);
+				_logger.LogWarning("Ignoring {IpAddress}: not a globally routable address.", address.ForLog());
 				return null;
 			}
 

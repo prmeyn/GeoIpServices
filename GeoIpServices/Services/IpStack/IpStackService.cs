@@ -72,6 +72,7 @@ namespace GeoIpServices.Services.IpStack
 
 		private async Task<GeoIpInfo?> LookupAsync(string ip)
 		{
+			string loggedIp = IPAddress.Parse(ip).ForLog();
 			try
 			{
 				IpStackInfo? cachedValue = await _ipStackDbService.GetByIdAsync(ip, CancellationToken.None).ConfigureAwait(false);
@@ -86,7 +87,7 @@ namespace GeoIpServices.Services.IpStack
 				{
 					_logger.LogError(
 						"IpStack rejected the request for IP {IpAddress}: error {ErrorCode} ({ErrorType}). {ErrorInfo}",
-						ip, error?.Code, error?.Type, error?.Info);
+						loggedIp, error?.Code, error?.Type, error?.Info.ForLog(ip));
 					return null;
 				}
 
@@ -99,7 +100,7 @@ namespace GeoIpServices.Services.IpStack
 					|| !respondedAddress.Equals(IPAddress.Parse(ip))
 					|| string.IsNullOrWhiteSpace(responseValue.CountryCode))
 				{
-					_logger.LogWarning("IpStack returned an invalid or incomplete response for IP: {IpAddress}", ip);
+					_logger.LogWarning("IpStack returned an invalid or incomplete response for IP: {IpAddress}", loggedIp);
 					return null;
 				}
 
@@ -114,22 +115,22 @@ namespace GeoIpServices.Services.IpStack
 			}
 			catch (HttpRequestException ex)
 			{
-				_logger.LogError(ex, "HTTP request to IpStack failed for IP: {IpAddress}", ip);
+				_logger.LogError(ex.ForLog(ip), "HTTP request to IpStack failed for IP: {IpAddress}", loggedIp);
 				return null;
 			}
 			catch (TaskCanceledException ex)
 			{
-				_logger.LogWarning(ex, "IpStack request timed out for IP: {IpAddress}", ip);
+				_logger.LogWarning(ex.ForLog(ip), "IpStack request timed out for IP: {IpAddress}", loggedIp);
 				return null;
 			}
 			catch (JsonException ex)
 			{
-				_logger.LogError(ex, "Failed to deserialize the IpStack response for IP: {IpAddress}", ip);
+				_logger.LogError(ex.ForLog(ip), "Failed to deserialize the IpStack response for IP: {IpAddress}", loggedIp);
 				return null;
 			}
 			catch (MongoException ex)
 			{
-				_logger.LogError(ex, "Database error while caching geo info for IP: {IpAddress}", ip);
+				_logger.LogError(ex.ForLog(ip), "Database error while caching geo info for IP: {IpAddress}", loggedIp);
 				return null;
 			}
 			catch (TimeoutException ex)
@@ -137,7 +138,7 @@ namespace GeoIpServices.Services.IpStack
 				// The driver surfaces operation timeouts as System.TimeoutException, which derives from
 				// neither MongoException nor anything else caught above - so without this a slow database
 				// would escape as an unhandled exception rather than degrading to a cache miss.
-				_logger.LogError(ex, "Database operation timed out while looking up IP: {IpAddress}", ip);
+				_logger.LogError(ex.ForLog(ip), "Database operation timed out while looking up IP: {IpAddress}", loggedIp);
 				return null;
 			}
 		}

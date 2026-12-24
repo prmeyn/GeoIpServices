@@ -36,7 +36,10 @@ namespace GeoIpServices
 				IpStackSettings ipStackSettings = serviceProvider.GetRequiredService<IpStackInitializer>().IpStackSettings;
 				httpClient.BaseAddress = ipStackSettings.ApiPrefix;
 				httpClient.Timeout = ipStackSettings.RequestTimeout;
-			});
+			})
+			// The factory logs each request's path, which here is the visitor's IP address. IpStackService
+			// logs every failure itself.
+			.RemoveAllLoggers();
 
 			services.TryAddSingleton<IpStackService>();
 			services.TryAddEnumerable(ServiceDescriptor.Singleton<IGeoIpProvider, IpStackService>(
